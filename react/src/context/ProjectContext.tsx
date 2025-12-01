@@ -1,0 +1,218 @@
+export interface Folder {
+  id: string;
+  name: string;
+  projectIds: string[];
+}
+import { createContext, useState, useEffect, ReactNode } from "react";
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface LinkItem {
+  id: string;
+  url: string;
+}
+
+export interface FileItem {
+  id: string;
+  name: string;
+  url: string;
+  type?: string;
+  size?: number;
+}
+
+export interface CaseStudy {
+  overview?: string;
+  problem?: string;
+  process?: string;
+  outcome?: string;
+}
+
+export interface Project {
+  id: string;
+  title: string;
+  category?: string;
+  createdAt: number;
+  status: string;
+  description?: string;
+  notes?: string;
+  checklist?: ChecklistItem[];
+  links?: LinkItem[];
+  files?: FileItem[];
+  caseStudy?: CaseStudy;
+  dueDate?: string;
+  tags?: string[];
+}
+
+interface ProjectContextType {
+  projects: Project[];
+  folders: Folder[];
+  addProject: (project: Omit<Project, "id">) => void;
+  updateProject: (id: string, updates: Partial<Project>) => void;
+  deleteProject: (id: string) => void;
+  addFolder: (name: string) => void;
+  moveProjectToFolder: (projectId: string, folderId: string) => void;
+  removeProjectFromFolders: (projectId: string) => void;
+}
+
+export const ProjectContext = createContext<ProjectContextType | undefined>(
+  undefined
+);
+
+export const ProjectProvider = ({ children }: { children: ReactNode }) => {
+  const [projects, setProjects] = useState<Project[]>(() => {
+    try {
+      const stored = localStorage.getItem("forma_projects");
+      if (stored) {
+        return JSON.parse(stored);
+      }
+      // Sample data for first-time users
+      return [
+        {
+          id: "1",
+          title: "Portfolio Redesign",
+          category: "Personal Project",
+          createdAt: Date.now() - 7 * 24 * 60 * 60 * 1000,
+          status: "In Progress",
+          dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          tags: ["web design", "portfolio", "urgent"],
+          description:
+            "Redesigning my personal portfolio website with a modern, minimalist aesthetic",
+          notes:
+            "Focus on showcasing case studies\nUse Figma for prototyping\nImplement dark mode toggle",
+          checklist: [
+            { id: "c1", text: "Research inspiration", done: true },
+            { id: "c2", text: "Create wireframes", done: true },
+            { id: "c3", text: "Design mockups", done: false },
+            { id: "c4", text: "Develop frontend", done: false },
+          ],
+          links: [
+            { id: "l1", url: "https://figma.com/file/abc123" },
+            { id: "l2", url: "https://dribbble.com/shots/portfolio" },
+          ],
+          caseStudy: {
+            overview:
+              "A complete redesign of my portfolio to better showcase my work and attract clients.",
+            problem:
+              "My old portfolio was outdated, hard to navigate, and didn't reflect my current skills.",
+            process:
+              "I started with user research, created wireframes in Figma, tested with peers, and iterated on feedback.",
+            outcome:
+              "Increased engagement by 40% and received 3 client inquiries in the first week.",
+          },
+        },
+        {
+          id: "2",
+          title: "Mobile App UI Kit",
+          category: "Design",
+          createdAt: Date.now() - 3 * 24 * 60 * 60 * 1000,
+          status: "Idea",
+          dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .split("T")[0],
+          tags: ["design", "ui kit"],
+          description:
+            "Creating a comprehensive UI kit for mobile apps with components and patterns",
+          notes: "Include dark and light mode variants\nFocus on accessibility",
+          checklist: [
+            { id: "c5", text: "Define color palette", done: false },
+            { id: "c6", text: "Design components", done: false },
+          ],
+          links: [{ id: "l3", url: "https://www.figma.com/" }],
+        },
+      ];
+    } catch {
+      return [];
+    }
+  });
+
+  const [folders, setFolders] = useState<Folder[]>(() => {
+    try {
+      const stored = localStorage.getItem("forma_folders");
+      if (stored) {
+        return JSON.parse(stored);
+      }
+      return [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem("forma_projects", JSON.stringify(projects));
+  }, [projects]);
+  useEffect(() => {
+    localStorage.setItem("forma_folders", JSON.stringify(folders));
+  }, [folders]);
+  const addFolder = (name: string) => {
+    setFolders((prev) => [
+      ...prev,
+      { id: Date.now().toString(), name, projectIds: [] },
+    ]);
+  };
+
+  const moveProjectToFolder = (projectId: string, folderId: string) => {
+    setFolders((prev) =>
+      prev.map((folder) =>
+        folder.id === folderId
+          ? {
+              ...folder,
+              projectIds: folder.projectIds.includes(projectId)
+                ? folder.projectIds
+                : [...folder.projectIds, projectId],
+            }
+          : {
+              ...folder,
+              projectIds: folder.projectIds.filter((id) => id !== projectId),
+            }
+      )
+    );
+  };
+
+  const removeProjectFromFolders = (projectId: string) => {
+    setFolders((prev) =>
+      prev.map((folder) => ({
+        ...folder,
+        projectIds: folder.projectIds.filter((id) => id !== projectId),
+      }))
+    );
+  };
+
+  // Add Project
+  const addProject = (project: Omit<Project, "id">) => {
+    setProjects((prev) => [...prev, { id: Date.now().toString(), ...project }]);
+  };
+
+  const updateProject = (id: string, updates: Partial<Project>) => {
+    setProjects((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
+    );
+  };
+
+  // Delete Project
+  const deleteProject = (id: string) => {
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  return (
+    <ProjectContext.Provider
+      value={{
+        projects,
+        folders,
+        addProject,
+        updateProject,
+        deleteProject,
+        addFolder,
+        moveProjectToFolder,
+        removeProjectFromFolders,
+      }}
+    >
+      {children}
+    </ProjectContext.Provider>
+  );
+};
