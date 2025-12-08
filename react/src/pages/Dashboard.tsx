@@ -10,6 +10,21 @@ const Dashboard: React.FC = () => {
   const [showForm, setShowForm] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [selectedDate, setSelectedDate] = useState<number | null>(null);
+  const [darkMode, setDarkMode] = useState(false);
+  const [showNotification, setShowNotification] = useState(true);
+
+  // Toggle dark mode class on body
+  const handleToggleDarkMode = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      if (next) {
+        document.body.classList.add("dark-mode");
+      } else {
+        document.body.classList.remove("dark-mode");
+      }
+      return next;
+    });
+  };
 
   if (!ctx)
     return (
@@ -118,7 +133,23 @@ const Dashboard: React.FC = () => {
       return diffDays >= 0 && diffDays <= 7;
     }).length;
 
-    return { total, completed, inProgress, ideas, overallProgress, dueSoon };
+    const overdue = projects.filter((p) => {
+      if (!p.dueDate) return false;
+      const due = new Date(p.dueDate);
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      return due.getTime() < now.getTime();
+    });
+
+    return {
+      total,
+      completed,
+      inProgress,
+      ideas,
+      overallProgress,
+      dueSoon,
+      overdue,
+    };
   };
 
   const stats = getStats();
@@ -156,6 +187,66 @@ const Dashboard: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
+      {/* Notification Banner for upcoming/overdue projects */}
+      {showNotification && (stats.dueSoon > 0 || stats.overdue.length > 0) && (
+        <div
+          style={{
+            background: "linear-gradient(90deg, #ff6b6b 0%, #ffc107 100%)",
+            color: "#fff",
+            padding: "16px 32px",
+            borderRadius: "12px",
+            marginBottom: "24px",
+            fontWeight: 600,
+            fontSize: "1.1rem",
+            boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "16px",
+            position: "relative",
+            zIndex: 100,
+          }}
+        >
+          <span>
+            {stats.overdue.length > 0 && (
+              <>
+                ⚠️ <strong>{stats.overdue.length}</strong> project
+                {stats.overdue.length > 1 ? "s" : ""} overdue!
+              </>
+            )}
+            {stats.dueSoon > 0 && (
+              <>
+                {stats.overdue.length > 0 ? " · " : ""}⏰{" "}
+                <strong>{stats.dueSoon}</strong> project
+                {stats.dueSoon > 1 ? "s" : ""} due soon
+              </>
+            )}
+          </span>
+          <button
+            style={{
+              background: "rgba(255,255,255,0.15)",
+              border: "none",
+              color: "#fff",
+              fontWeight: 700,
+              fontSize: "1.2rem",
+              borderRadius: "8px",
+              padding: "4px 12px",
+              cursor: "pointer",
+              marginLeft: "16px",
+              transition: "background 0.2s",
+            }}
+            onClick={() => setShowNotification(false)}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = "rgba(255,255,255,0.25)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = "rgba(255,255,255,0.15)")
+            }
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <div
         style={{
           display: "flex",
@@ -165,6 +256,14 @@ const Dashboard: React.FC = () => {
           gap: 40,
         }}
       >
+        {/* Dark Mode Toggle Button */}
+        <button
+          className="btn"
+          style={{ position: "absolute", top: 24, right: 32, zIndex: 10 }}
+          onClick={handleToggleDarkMode}
+        >
+          {darkMode ? "🌙 Dark Mode" : "☀️ Light Mode"}
+        </button>
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
             <motion.div

@@ -1,10 +1,10 @@
+import { createContext, useState, useEffect, ReactNode } from "react";
 export interface Folder {
   id: string;
   name: string;
   projectIds: string[];
+  // ...existing code...
 }
-import { createContext, useState, useEffect, ReactNode } from "react";
-
 export interface ChecklistItem {
   id: string;
   text: string;
@@ -45,6 +45,23 @@ export interface Project {
   caseStudy?: CaseStudy;
   dueDate?: string;
   tags?: string[];
+  comments?: Comment[];
+  activityLog?: ActivityLogEntry[];
+  skills?: string[];
+}
+
+export interface Comment {
+  id: string;
+  author: string;
+  text: string;
+  date: string;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  action: string;
+  date: string;
+  details?: string;
 }
 
 interface ProjectContextType {
@@ -216,3 +233,5 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     </ProjectContext.Provider>
   );
 };
+
+export default { ProjectContext, ProjectProvider };

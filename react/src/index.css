@@ -1,9 +1,57 @@
+body.dark-mode {
+  --lavender: #4a5fa7;
+  --pink: #e896ff;
+  --white: #ffffff;
+  --text-dark: #fff;
+  --accent: #3556a6;
+
+  --card-bg: rgba(35, 33, 54, 0.85);
+  --card-blur: blur(20px);
+  --shadow: 0 8px 25px rgba(138, 119, 255, 0.18);
+  --shadow-bold: 0 12px 30px rgba(100, 80, 160, 0.25);
+
+  background: radial-gradient(ellipse at 20% 30%, #232136, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, #2a273f, transparent 55%),
+    radial-gradient(ellipse at 50% 80%, #3b3b58, transparent 50%),
+    linear-gradient(135deg, #232136, #2a273f);
+  color: #fff;
+}
+
+body.dark-mode p,
+body.dark-mode span,
+body.dark-mode div,
+body.dark-mode li {
+  color: #fff !important;
+  opacity: 1 !important;
+}
+
+.dark-mode .card {
+  background: var(--card-bg);
+  color: white;
+  border: 1px solid #232136;
+  box-shadow: var(--shadow);
+}
+
+.dark-mode .btn {
+  background: linear-gradient(145deg, #232136, #2a273f);
+  color: var(--accent);
+}
+
+.dark-mode .input {
+  background: rgba(35, 33, 54, 0.7);
+  color: #fff;
+  border: 1px solid #4a5fa7;
+}
+/* CSS Variables for Forma Theme */
 :root {
   --lavender: #969be7;
   --pink: #eec1dd;
   --white: #fcf8fb;
   --text-dark: #333346;
   --accent: #a89cf3;
+  --lavender: #3ecfff;
+  --pink: #ff6bcb;
+  --accent: #00bfff;
 
   --radius: 18px;
   --card-bg: rgba(255, 255, 255, 0.5);
@@ -19,6 +67,25 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+body.dark-mode {
+  --lavender: #4a5fa7;
+  --pink: #e896ff;
+  --white: #ffffff;
+  --text-dark: #fff;
+  --accent: #3556a6;
+
+  --card-bg: rgba(35, 33, 54, 0.85);
+  --card-blur: blur(20px);
+  --shadow: 0 8px 25px rgba(138, 119, 255, 0.18);
+  --shadow-bold: 0 12px 30px rgba(100, 80, 160, 0.25);
+
+  background: radial-gradient(ellipse at 20% 30%, #232136, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, #2a273f, transparent 55%),
+    radial-gradient(ellipse at 50% 80%, #3b3b58, transparent 50%),
+    linear-gradient(135deg, #232136, #2a273f);
+  color: #fff;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -32,7 +99,7 @@ body {
     radial-gradient(ellipse at 50% 80%, #ffd6f7, transparent 50%),
     linear-gradient(135deg, #e5e1ff, #f8e8ff);
   background-attachment: fixed;
-  color: #3b3b58;
+  color: #ffffff;
   font-family: "Inter", sans-serif;
   overflow-y: auto;
 }

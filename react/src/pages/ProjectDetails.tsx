@@ -451,6 +451,171 @@ const ProjectDetails: React.FC = () => {
             >
               + Add Checklist Item
             </button>
+            {/* COMMENTS SECTION */}
+            <div className="card" style={{ marginBottom: 24 }}>
+              <h2
+                style={{
+                  marginBottom: 12,
+                  fontSize: "1.4rem",
+                  color: "#8a77ff",
+                  fontWeight: 600,
+                }}
+              >
+                <span style={{ marginRight: 8, opacity: 0.7 }}>💬</span>
+                Comments
+              </h2>
+              <div style={{ marginBottom: 12 }}>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Your name"
+                  id="comment-author"
+                  style={{ marginBottom: 8 }}
+                />
+                <textarea
+                  className="input"
+                  id="comment-text"
+                  placeholder="Add a comment..."
+                  style={{ height: 60, marginBottom: 8 }}
+                />
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const authorInput = document.getElementById(
+                      "comment-author"
+                    ) as HTMLInputElement;
+                    const textInput = document.getElementById(
+                      "comment-text"
+                    ) as HTMLTextAreaElement;
+                    const author = authorInput.value.trim() || "Anonymous";
+                    const text = textInput.value.trim();
+                    if (text) {
+                      const newComment = {
+                        id: Date.now().toString(),
+                        author,
+                        text,
+                        date: new Date().toISOString(),
+                      };
+                      updateField("comments", [
+                        ...(local.comments ?? []),
+                        newComment,
+                      ]);
+                      textInput.value = "";
+                    }
+                  }}
+                  style={{ fontWeight: 700 }}
+                >
+                  + Add Comment
+                </button>
+              </div>
+              <div>
+                {(local.comments ?? []).length === 0 ? (
+                  <div style={{ opacity: 0.7, fontSize: "0.95rem" }}>
+                    No comments yet.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 12,
+                    }}
+                  >
+                    {local.comments?.map((comment) => (
+                      <div
+                        key={comment.id}
+                        style={{
+                          background: "#f5f2ff",
+                          borderRadius: 10,
+                          padding: 12,
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            color: "#7a66ff",
+                            marginBottom: 4,
+                          }}
+                        >
+                          {comment.author}
+                        </div>
+                        <div style={{ fontSize: "0.98rem", color: "#3B3B58" }}>
+                          {comment.text}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "0.8rem",
+                            color: "#8a77ff",
+                            marginTop: 4,
+                            opacity: 0.7,
+                          }}
+                        >
+                          {new Date(comment.date).toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* ACTIVITY LOG SECTION */}
+            <div className="card" style={{ marginBottom: 24 }}>
+              <h2
+                style={{
+                  marginBottom: 12,
+                  fontSize: "1.4rem",
+                  color: "#8a77ff",
+                  fontWeight: 600,
+                }}
+              >
+                <span style={{ marginRight: 8, opacity: 0.7 }}>📜</span>
+                Activity Log
+              </h2>
+              <div>
+                {(local.activityLog ?? []).length === 0 ? (
+                  <div style={{ opacity: 0.7, fontSize: "0.95rem" }}>
+                    No activity yet.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 10,
+                    }}
+                  >
+                    {local.activityLog?.map((entry) => (
+                      <div
+                        key={entry.id}
+                        style={{
+                          background: "#e8e0ff",
+                          borderRadius: 8,
+                          padding: 10,
+                        }}
+                      >
+                        <div style={{ fontWeight: 600, color: "#5a4ba8" }}>
+                          {entry.action}
+                        </div>
+                        <div style={{ fontSize: "0.9rem", color: "#3B3B58" }}>
+                          {entry.details}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "0.8rem",
+                            color: "#8a77ff",
+                            marginTop: 2,
+                            opacity: 0.7,
+                          }}
+                        >
+                          {new Date(entry.date).toLocaleString()}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* LINKS */}
