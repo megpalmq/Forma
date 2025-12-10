@@ -1,121 +1,77 @@
-import { useContext, useState } from "react";
-import { ProjectContext } from "../context/ProjectContext";
+import { useContext, useState, useEffect, useRef } from "react";
+import { ProjectContext, Project } from "../context/ProjectContext";
+import { useTheme } from "../context/ThemeContext";
 import ProjectForm from "../components/ProjectForm";
 import ProjectCard from "../components/ProjectCards";
 import { motion, AnimatePresence } from "framer-motion";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
 const Dashboard: React.FC = () => {
+  // Handles theme selection changes
+  const handleThemeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value as "light" | "dark";
+    setTheme(value);
+  };
   const ctx = useContext(ProjectContext);
-  const [showForm, setShowForm] = useState(false);
-  const [newFolderName, setNewFolderName] = useState("");
+  const { theme, setTheme } = useTheme();
+  // ...existing code...
+  const [showForm, setShowForm] = useState<boolean>(false);
+  const [newFolderName, setNewFolderName] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<number | null>(null);
-  const [darkMode, setDarkMode] = useState(false);
-  const [showNotification, setShowNotification] = useState(true);
+  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [showNotification, setShowNotification] = useState<boolean>(true);
+  const [editFolderId, setEditFolderId] = useState<string | null>(null);
+  const [editFolderName, setEditFolderName] = useState<string>("");
 
-  // Toggle dark mode class on body
-  const handleToggleDarkMode = () => {
-    setDarkMode((prev) => {
-      const next = !prev;
-      if (next) {
-        document.body.classList.add("dark-mode");
-      } else {
-        document.body.classList.remove("dark-mode");
-      }
-      return next;
-    });
+  const deleteFolder = ctx?.deleteFolder ?? (() => {});
+  deleteFolder;
+  const updateFolderName = (folderId: string, newName: string) => {
+    if (!newName.trim()) return;
+    ctx?.folders &&
+      ctx?.folders.length &&
+      ctx?.folders.forEach((folder) => {
+        if (folder.id === folderId) folder.name = newName;
+      });
+    // Actually update context state
+    if (ctx?.folders && ctx?.setFolders) {
+      ctx.setFolders(
+        ctx.folders.map((folder) =>
+          folder.id === folderId ? { ...folder, name: newName } : folder
+        )
+      );
+    }
   };
 
-  if (!ctx)
-    return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100vh",
-          gap: 20,
-        }}
-      >
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-          style={{
-            width: "60px",
-            height: "60px",
-          }}
-        >
-          <svg
-            width="60"
-            height="60"
-            viewBox="0 0 60 60"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs>
-              <linearGradient
-                id="loadingGradient"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="100%"
-              >
-                <stop offset="0%" stopColor="#8a77ff" />
-                <stop offset="100%" stopColor="#e896ff" />
-              </linearGradient>
-            </defs>
-            <motion.path
-              d="M30 5 L50 17.5 L50 42.5 L30 55 L10 42.5 L10 17.5 Z"
-              stroke="url(#loadingGradient)"
-              strokeWidth="4"
-              fill="none"
-            />
-            <circle cx="30" cy="30" r="8" fill="url(#loadingGradient)" />
-          </svg>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          style={{
-            fontSize: "1.2rem",
-            fontWeight: 600,
-            color: "#8a77ff",
-          }}
-        >
-          Loading Forma...
-        </motion.div>
-      </motion.div>
-    );
-  const {
-    projects,
-    folders,
-    addFolder,
-    moveProjectToFolder,
-    removeProjectFromFolders,
-  } = ctx;
+  // Apply custom theme colors to :root when custom theme is active
+  useEffect(() => {
+    document.documentElement.style.removeProperty("--accent");
+    document.documentElement.style.removeProperty("--card-bg");
+  }, [theme]);
+
+  const projects = ctx?.projects ?? [];
+  const folders = ctx?.folders ?? [];
+  const addFolder = ctx?.addFolder ?? (() => {});
+  const moveProjectToFolder = ctx?.moveProjectToFolder ?? (() => {});
+  const removeProjectFromFolders = ctx?.removeProjectFromFolders ?? (() => {});
 
   const getStats = () => {
     const total = projects.length;
-    const completed = projects.filter((p) => p.status === "Completed").length;
-    const inProgress = projects.filter(
-      (p) => p.status === "In Progress"
+    const completed = projects.filter(
+      (p: Project) => p.status === "Completed"
     ).length;
-    const ideas = projects.filter((p) => p.status === "Idea").length;
+    const inProgress = projects.filter(
+      (p: Project) => p.status === "In Progress"
+    ).length;
+    const ideas = projects.filter((p: Project) => p.status === "Idea").length;
 
     let totalTasks = 0;
     let completedTasks = 0;
-    projects.forEach((p) => {
+    projects.forEach((p: Project) => {
       if (p.checklist && p.checklist.length > 0) {
         totalTasks += p.checklist.length;
-        completedTasks += p.checklist.filter((item) => item.done).length;
+        completedTasks += p.checklist.filter(
+          (item: { done: boolean }) => item.done
+        ).length;
       }
     });
 
@@ -124,7 +80,7 @@ const Dashboard: React.FC = () => {
 
     const now = new Date();
     now.setHours(0, 0, 0, 0);
-    const dueSoon = projects.filter((p) => {
+    const dueSoon = projects.filter((p: Project) => {
       if (!p.dueDate) return false;
       const due = new Date(p.dueDate);
       const diffDays = Math.ceil(
@@ -133,12 +89,12 @@ const Dashboard: React.FC = () => {
       return diffDays >= 0 && diffDays <= 7;
     }).length;
 
-    const overdue = projects.filter((p) => {
+    const overdue = projects.filter((p: Project) => {
       if (!p.dueDate) return false;
       const due = new Date(p.dueDate);
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      return due.getTime() < now.getTime();
+      const nowDate = new Date();
+      nowDate.setHours(0, 0, 0, 0);
+      return due.getTime() < nowDate.getTime();
     });
 
     return {
@@ -154,9 +110,36 @@ const Dashboard: React.FC = () => {
 
   const stats = getStats();
 
-  const projectsInFolders = folders.flatMap((f) => f.projectIds);
+  useEffect(() => {
+    if (
+      window.electronAPI &&
+      "Notification" in window &&
+      Notification.permission === "granted"
+    ) {
+      if (stats.dueSoon > 0) {
+        window.electronAPI.showNotification(
+          "Project Reminder",
+          `${stats.dueSoon} project${stats.dueSoon > 1 ? "s" : ""} due soon!`
+        );
+      }
+      if (stats.overdue.length > 0) {
+        window.electronAPI.showNotification(
+          "Project Overdue",
+          `${stats.overdue.length} project${
+            stats.overdue.length > 1 ? "s" : ""
+          } overdue!`
+        );
+      }
+    }
+    // Only run on initial mount or when stats change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats.dueSoon, stats.overdue.length]);
+
+  const projectsInFolders = folders.flatMap(
+    (f: { projectIds: string[] }) => f.projectIds
+  );
   const ungroupedProjects = projects.filter(
-    (p) => !projectsInFolders.includes(p.id)
+    (p: Project) => !projectsInFolders.includes(p.id)
   );
 
   const handleCreateFolder = () => {
@@ -256,14 +239,32 @@ const Dashboard: React.FC = () => {
           gap: 40,
         }}
       >
-        {/* Dark Mode Toggle Button */}
-        <button
-          className="btn"
-          style={{ position: "absolute", top: 24, right: 32, zIndex: 10 }}
-          onClick={handleToggleDarkMode}
+        <div
+          style={{
+            position: "absolute",
+            top: 24,
+            right: 32,
+            zIndex: 10,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: 8,
+          }}
         >
-          {darkMode ? "🌙 Dark Mode" : "☀️ Light Mode"}
-        </button>
+          <select
+            className="input"
+            value={theme}
+            onChange={handleThemeChange}
+            style={{
+              fontWeight: 600,
+              fontSize: "1rem",
+              borderRadius: 8,
+            }}
+          >
+            <option value="light">☀️ Light</option>
+            <option value="dark">🌙 Dark</option>
+          </select>
+        </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
             <motion.div
@@ -310,6 +311,7 @@ const Dashboard: React.FC = () => {
                       "M24 4 L40 14 L40 34 L24 44 L8 34 L8 14 Z",
                     ],
                   }}
+                  initial={{ d: "M24 4 L40 14 L40 34 L24 44 L8 34 L8 14 Z" }}
                   transition={{
                     duration: 3,
                     repeat: Infinity,
@@ -330,7 +332,6 @@ const Dashboard: React.FC = () => {
                 />
               </svg>
             </motion.div>
-
             <h1
               style={{
                 margin: 0,
@@ -351,7 +352,6 @@ const Dashboard: React.FC = () => {
               </motion.span>
             </h1>
           </div>
-
           <p
             style={{
               fontSize: "1.15rem",
@@ -529,7 +529,7 @@ const Dashboard: React.FC = () => {
                         padding: 16,
                         background: "rgba(138, 119, 255, 0.08)",
                         borderRadius: 12,
-                        border: "1px solid rgba(138, 119, 255, 0.2)",
+                        // border: "1px solid rgba(138, 119, 255, 0.2)",
                       }}
                     >
                       <div
@@ -942,7 +942,7 @@ const Dashboard: React.FC = () => {
         </motion.div>
       )}
 
-      {projects.filter((p) => p.dueDate).length > 0 && (
+      {projects.filter((p: Project) => p.dueDate).length > 0 && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -973,13 +973,13 @@ const Dashboard: React.FC = () => {
             }}
           >
             {projects
-              .filter((p) => p.dueDate)
+              .filter((p: Project) => p.dueDate)
               .sort(
-                (a, b) =>
+                (a: Project, b: Project) =>
                   new Date(a.dueDate!).getTime() -
                   new Date(b.dueDate!).getTime()
               )
-              .map((project) => {
+              .map((project: Project) => {
                 const dueDate = new Date(project.dueDate!);
                 const today = new Date();
                 today.setHours(0, 0, 0, 0);
@@ -1088,36 +1088,145 @@ const Dashboard: React.FC = () => {
         </div>
 
         <div style={{ display: "flex", gap: 20, marginBottom: 30 }}>
-          {folders.map((folder) => (
+          {folders.map((folder, folderIdx) => (
             <Droppable droppableId={`folder-${folder.id}`} key={folder.id}>
               {(provided) => (
                 <div
                   className="card"
                   ref={provided.innerRef}
                   {...provided.droppableProps}
-                  style={{ minWidth: 220, minHeight: 120, padding: 18 }}
+                  style={{
+                    minWidth: 240,
+                    minHeight: 120,
+                    padding: 22,
+                    position: "relative",
+                    background:
+                      "linear-gradient(135deg, #f3f0ff 0%, #e9d8fd 100%)",
+                    boxShadow: "0 4px 16px rgba(138,119,255,0.08)",
+                    borderRadius: 16,
+                    // border: "1.5px solid #8a77ff",
+                    transition: "box-shadow 0.2s, border 0.2s",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.boxShadow =
+                      "0 8px 24px rgba(138,119,255,0.18)";
+                    // e.currentTarget.style.border = "2px solid #7a66ff";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.boxShadow =
+                      "0 4px 16px rgba(138,119,255,0.08)";
+                    e.currentTarget.style.border = "1.5px solid #8a77ff";
+                  }}
                 >
                   <div
                     style={{
-                      fontWeight: 700,
-                      color: "#7a66ff",
-                      marginBottom: 8,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: 10,
                     }}
                   >
-                    {folder.name}
+                    <span
+                      style={{
+                        fontWeight: 700,
+                        color: "#4B267D",
+                        fontSize: "1.15rem",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
+                      {editFolderId === folder.id ? (
+                        <>
+                          <input
+                            type="text"
+                            value={editFolderName}
+                            onChange={(e) => setEditFolderName(e.target.value)}
+                            style={{
+                              fontWeight: 700,
+                              color: "#4B267D",
+                              fontSize: "1.1rem",
+                              border: "1px solid #8a77ff",
+                              borderRadius: 8,
+                              padding: "2px 8px",
+                              background: "#f3f0ff",
+                            }}
+                          />
+                          <button
+                            style={{
+                              background: "#8a77ff",
+                              color: "#fff",
+                              border: "none",
+                              borderRadius: 8,
+                              padding: "2px 14px",
+                              fontWeight: 700,
+                              cursor: "pointer",
+                              marginLeft: 8,
+                              boxShadow: "0 2px 8px rgba(138,119,255,0.12)",
+                            }}
+                            onClick={() => {
+                              updateFolderName(folder.id, editFolderName);
+                              setEditFolderId(null);
+                            }}
+                            title="Save folder name"
+                          >
+                            Save
+                          </button>
+                        </>
+                      ) : (
+                        folder.name
+                      )}
+                    </span>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button
+                        style={{
+                          background: "#e9d8fd",
+                          color: "#4B267D",
+                          border: "none",
+                          borderRadius: 8,
+                          padding: "2px 10px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          boxShadow: "0 2px 8px rgba(138,119,255,0.10)",
+                        }}
+                        onClick={() => {
+                          setEditFolderId(folder.id);
+                          setEditFolderName(folder.name);
+                        }}
+                        title="Edit folder name"
+                      >
+                        ✎
+                      </button>
+                      <button
+                        style={{
+                          background: "#ffe5e5",
+                          color: "#d32f2f",
+                          border: "none",
+                          borderRadius: 8,
+                          padding: "2px 10px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          boxShadow: "0 2px 8px rgba(211,47,47,0.10)",
+                        }}
+                        onClick={() => deleteFolder(folder.id)}
+                        title="Delete folder"
+                      >
+                        🗑
+                      </button>
+                    </div>
                   </div>
                   {folder.projectIds.length === 0 && (
                     <div
                       style={{
                         opacity: 0.6,
                         fontSize: "0.95rem",
+                        textAlign: "center",
+                        marginTop: 18,
                       }}
                     >
                       Drop projects here
                     </div>
                   )}
-                  {folder.projectIds.map((pid, idx) => {
-                    const proj = projects.find((p) => p.id === pid);
+                  {folder.projectIds.map((pid: string, idx: number) => {
+                    const proj = projects.find((p: Project) => p.id === pid);
                     if (!proj) return null;
                     return (
                       <Draggable
@@ -1149,60 +1258,62 @@ const Dashboard: React.FC = () => {
         </div>
 
         <Droppable droppableId="ungrouped-projects" direction="horizontal">
-          {(provided) => (
-            <section
-              className="grid"
-              style={{ marginTop: 30 }}
-              ref={provided.innerRef}
-              {...provided.droppableProps}
-            >
-              {ungroupedProjects.length === 0 ? (
-                <motion.div
-                  className="card"
-                  style={{
-                    padding: 50,
-                    textAlign: "center",
-                    fontSize: "1.1rem",
-                    opacity: 0.8,
-                    gridColumn: "1 / -1",
-                  }}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 0.8, scale: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <p
+          {(provided) => {
+            return (
+              <section
+                className="grid"
+                style={{ marginTop: 30 }}
+                ref={provided.innerRef}
+                {...provided.droppableProps}
+              >
+                {ungroupedProjects.length === 0 ? (
+                  <motion.div
+                    className="card"
                     style={{
-                      margin: 0,
-                      marginBottom: 8,
-                      fontWeight: 600,
-                      fontSize: "1.2rem",
+                      padding: 50,
+                      textAlign: "center",
+                      fontSize: "1.1rem",
+                      opacity: 0.8,
+                      gridColumn: "1 / -1",
                     }}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 0.8, scale: 1 }}
+                    transition={{ duration: 0.3 }}
                   >
-                    No projects yet!
-                  </p>
-                  <p style={{ margin: 0, opacity: 0.7 }}>
-                    Click <strong>New Project</strong> above to get started
-                  </p>
-                </motion.div>
-              ) : (
-                ungroupedProjects.map((p, index) => (
-                  <Draggable draggableId={p.id} index={index} key={p.id}>
-                    {(provided) => (
-                      <div
-                        ref={provided.innerRef}
-                        {...provided.draggableProps}
-                        {...provided.dragHandleProps}
-                        style={provided.draggableProps.style}
-                      >
-                        <ProjectCard project={p} />
-                      </div>
-                    )}
-                  </Draggable>
-                ))
-              )}
-              {provided.placeholder}
-            </section>
-          )}
+                    <p
+                      style={{
+                        margin: 0,
+                        marginBottom: 8,
+                        fontWeight: 600,
+                        fontSize: "1.2rem",
+                      }}
+                    >
+                      No projects yet!
+                    </p>
+                    <p style={{ margin: 0, opacity: 0.7 }}>
+                      Click <strong>New Project</strong> above to get started
+                    </p>
+                  </motion.div>
+                ) : (
+                  ungroupedProjects.map((p: Project, index: number) => (
+                    <Draggable draggableId={p.id} index={index} key={p.id}>
+                      {(provided) => (
+                        <div
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          {...provided.dragHandleProps}
+                          style={provided.draggableProps.style}
+                        >
+                          <ProjectCard project={p} />
+                        </div>
+                      )}
+                    </Draggable>
+                  ))
+                )}
+                {provided.placeholder}
+              </section>
+            );
+          }}
         </Droppable>
       </DragDropContext>
     </motion.div>

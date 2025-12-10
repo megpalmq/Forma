@@ -6,6 +6,27 @@ interface Props {
 }
 
 const ProjectCard: React.FC<Props> = ({ project }) => {
+  // Helper to format date for Google Calendar
+  const formatDateForCalendar = (date: Date) => {
+    // YYYYMMDDTHHmmssZ (all-day event)
+    const y = date.getUTCFullYear();
+    const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(date.getUTCDate()).padStart(2, "0");
+    return `${y}${m}${d}`;
+  };
+
+  // Build Google Calendar URL
+  const getCalendarUrl = () => {
+    if (!project.dueDate) return "#";
+    const start = formatDateForCalendar(new Date(project.dueDate));
+    // All-day event, so end is next day
+    const endDate = new Date(project.dueDate);
+    endDate.setDate(endDate.getDate() + 1);
+    const end = formatDateForCalendar(endDate);
+    const text = encodeURIComponent(project.title);
+    const details = encodeURIComponent(project.category || "Project");
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${start}/${end}&details=${details}`;
+  };
   const statusColors: Record<string, string> = {
     Idea: "#ffd6a5",
     "In Progress": "#caffbf",
@@ -84,7 +105,13 @@ const ProjectCard: React.FC<Props> = ({ project }) => {
         </h3>
 
         <p style={{ opacity: 0.7, margin: 0, fontSize: "0.95rem" }}>
-          {project.category || "Creative project"}
+          <span style={{ fontWeight: 700, color: "#ff922b", fontSize: "1rem" }}>
+            <span
+              style={{ fontWeight: 700, color: "#4B267D", fontSize: "1rem" }}
+            >
+              {project.category || "Creative project"}
+            </span>
+          </span>
         </p>
 
         {/* Tags */}
@@ -96,12 +123,13 @@ const ProjectCard: React.FC<Props> = ({ project }) => {
               <span
                 key={tag}
                 style={{
-                  background: "rgba(138, 119, 255, 0.15)",
-                  color: "#7a66ff",
-                  padding: "2px 8px",
+                  background: "#d1c4e9",
+                  color: "#4B267D",
+                  padding: "2px 10px",
                   borderRadius: "8px",
-                  fontSize: "0.75rem",
-                  fontWeight: 600,
+                  fontSize: "0.8rem",
+                  fontWeight: 700,
+                  border: "1px solid #4B267D",
                 }}
               >
                 {tag}
@@ -110,9 +138,9 @@ const ProjectCard: React.FC<Props> = ({ project }) => {
             {project.tags.length > 3 && (
               <span
                 style={{
-                  color: "#7a66ff",
-                  fontSize: "0.75rem",
-                  fontWeight: 600,
+                  color: "#4B267D",
+                  fontSize: "0.8rem",
+                  fontWeight: 700,
                   opacity: 0.7,
                 }}
               >
@@ -179,14 +207,35 @@ const ProjectCard: React.FC<Props> = ({ project }) => {
         )}
       </div>
 
-      <Link to={`/project/${project.id}`}>
-        <button
-          className="btn"
-          style={{ width: "100%", marginTop: 20, padding: "12px 0" }}
-        >
-          Open →
-        </button>
-      </Link>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          marginTop: 20,
+        }}
+      >
+        <Link to={`/project/${project.id}`}>
+          <button className="btn" style={{ width: "100%", padding: "12px 0" }}>
+            Open →
+          </button>
+        </Link>
+        {project.dueDate && (
+          <a
+            href={getCalendarUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ textDecoration: "none" }}
+          >
+            <button
+              className="btn"
+              style={{ width: "100%", background: "#8a77ff", color: "#fff" }}
+            >
+              Add to Google Calendar
+            </button>
+          </a>
+        )}
+      </div>
     </div>
   );
 };

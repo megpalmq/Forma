@@ -48,6 +48,11 @@ export interface Project {
   comments?: Comment[];
   activityLog?: ActivityLogEntry[];
   skills?: string[];
+  recurrence?: {
+    type: "none" | "daily" | "weekly" | "monthly" | "custom";
+    interval?: number; // For custom recurrence, in days
+    endDate?: string; // Optional end date for recurrence
+  };
 }
 
 export interface Comment {
@@ -64,7 +69,7 @@ export interface ActivityLogEntry {
   details?: string;
 }
 
-interface ProjectContextType {
+export interface ProjectContextType {
   projects: Project[];
   folders: Folder[];
   addProject: (project: Omit<Project, "id">) => void;
@@ -73,6 +78,9 @@ interface ProjectContextType {
   addFolder: (name: string) => void;
   moveProjectToFolder: (projectId: string, folderId: string) => void;
   removeProjectFromFolders: (projectId: string) => void;
+  completeProject: (id: string) => void;
+  setFolders: (folders: Folder[]) => void;
+  deleteFolder: (id: string) => void;
 }
 
 export const ProjectContext = createContext<ProjectContextType | undefined>(
@@ -205,6 +213,73 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     setProjects((prev) => [...prev, { id: Date.now().toString(), ...project }]);
   };
 
+  // Recurring project logic: when a project is marked completed, create next instance if recurrence is set
+  const completeProject = (id: string) => {
+    setProjects((prev) => {
+      const project = prev.find((p) => p.id === id);
+      if (!project) return prev;
+      const updated = prev.map((p) =>
+        p.id === id ? { ...p, status: "Completed" } : p
+      );
+      // If recurrence is set, create next instance
+      if (
+        project.recurrence &&
+        project.recurrence.type !== "none" &&
+        project.dueDate
+      ) {
+        let nextDueDate: string | undefined;
+        const currentDue = new Date(project.dueDate);
+        switch (project.recurrence.type) {
+          case "daily":
+            nextDueDate = new Date(
+              currentDue.getTime() + 1 * 24 * 60 * 60 * 1000
+            )
+              .toISOString()
+              .split("T")[0];
+            break;
+          case "weekly":
+            nextDueDate = new Date(
+              currentDue.getTime() + 7 * 24 * 60 * 60 * 1000
+            )
+              .toISOString()
+              .split("T")[0];
+            break;
+          case "monthly":
+            nextDueDate = new Date(
+              currentDue.setMonth(currentDue.getMonth() + 1)
+            )
+              .toISOString()
+              .split("T")[0];
+            break;
+          case "custom":
+            if (project.recurrence.interval) {
+              nextDueDate = new Date(
+                currentDue.getTime() +
+                  project.recurrence.interval * 24 * 60 * 60 * 1000
+              )
+                .toISOString()
+                .split("T")[0];
+            }
+            break;
+        }
+        // Only add next instance if endDate is not reached
+        if (
+          nextDueDate &&
+          (!project.recurrence.endDate ||
+            nextDueDate <= project.recurrence.endDate)
+        ) {
+          updated.push({
+            ...project,
+            id: Date.now().toString(),
+            status: "Idea",
+            dueDate: nextDueDate,
+          });
+        }
+      }
+      return updated;
+    });
+  };
+
   const updateProject = (id: string, updates: Partial<Project>) => {
     setProjects((prev) =>
       prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
@@ -214,6 +289,11 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
   // Delete Project
   const deleteProject = (id: string) => {
     setProjects((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  // Delete Folder
+  const deleteFolder = (id: string) => {
+    setFolders((prev) => prev.filter((folder) => folder.id !== id));
   };
 
   return (
@@ -227,6 +307,9 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
         addFolder,
         moveProjectToFolder,
         removeProjectFromFolders,
+        completeProject,
+        setFolders,
+        deleteFolder,
       }}
     >
       {children}

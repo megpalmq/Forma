@@ -729,6 +729,21 @@ const ProjectDetails: React.FC = () => {
                   borderRadius: "12px",
                 }}
               >
+                {/* Image preview if file is an image */}
+                {file.url && file.type && file.type.startsWith("image") && (
+                  <img
+                    src={file.url}
+                    alt={file.name}
+                    style={{
+                      width: 48,
+                      height: 48,
+                      objectFit: "cover",
+                      borderRadius: 8,
+                      boxShadow: "0 2px 8px rgba(138,119,255,0.12)",
+                      marginRight: 8,
+                    }}
+                  />
+                )}
                 <div style={{ flex: 1 }}>
                   <div
                     style={{
